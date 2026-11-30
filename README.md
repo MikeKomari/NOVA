@@ -35,12 +35,20 @@ python3 -m http.server 8000   # then open http://localhost:8000
 |---|---|
 | `index.html`, `style.css` | Page and layout |
 | `js/main.js` | Wiring: views, keyboard and MIDI input, editor, saving |
-| `js/game.js` | Game engine: song clock, wait mode, scoring, drawing |
+| `js/engine.js` | Game engine (no drawing): song clock, wait mode, sound scheduling, grading, section loops |
+| `js/game.js` | Drawing the falling blocks, keyboard and score on top of the engine |
+| `js/calibrate.js` | Lag calibration: click times and the lag estimate from your taps |
 | `js/audio.js` | Piano sound (Salamander samples, preloaded for low lag) |
 | `js/theory.js` | Chord parsing and matching, song text format |
 | `js/songs.js` | Built-in songs (chords only) |
 | `js/midifile.js` | MIDI file reader |
 | `js/keys.js` | Keyboard mapping and on-screen piano |
+
+## Practice tools
+
+- **Lag calibration** (click "Lag" at the top right): tap along to 16 clicks. Sounds then start that much early, so you hear each beat as its block reaches the line, and taps are graded fairly. Re-run it when you change headphones, speakers or keyboard. Before you calibrate, the app uses the lag the browser reports.
+- **Section loop** (Loop menu): repeat one `[Section]` with a one-bar count-in. Tick **Speed up** to add 5% after every clean pass (no OK, miss or wrong) up to 100%.
+- **Grading** uses real time, so slowing a song down doesn't loosen it. Easy and Lanes: Perfect within 60 ms, Good within 140 ms, otherwise OK. Real chords: 120 ms and 250 ms.
 
 ## Adding songs
 
@@ -62,5 +70,6 @@ C:2 G:2 F*2 -       # :n beats, *n bars, - = rest
 ```bash
 npm test
 ```
+Covers chord theory, the song format, the MIDI reader, the game engine (timing grades, wait mode, lag, loops) and lag calibration. Needs Node 21 or later.
 
 Piano samples: Salamander Grand Piano by Alexander Holm, CC-BY 3.0, loaded from tonejs.github.io.

@@ -17,7 +17,7 @@
       <button data-view="midi">MIDI File</button>
       <button data-view="editor">My Songs</button>
     </nav>
-    <div class="status"><span id="midi-status">MIDI: none</span><span id="latency"></span><span id="octave"></span></div>
+    <div class="status"><span id="midi-status">MIDI: none</span><button id="btn-lag" class="link-dim" title="Measure and fix the delay between a sound and your key press">Lag: –</button><span id="octave"></span></div>
   </header>
 
   <main>
@@ -35,6 +35,8 @@
           <label class="chk"><input type="checkbox" id="opt-demo" /> Demo</label>
           <label class="chk"><input type="checkbox" id="opt-metro" checked /> Metronome</label>
           <label>Speed <select id="opt-speed"></select></label>
+          <label title="Repeat one section until you stop">Loop <select id="opt-loop"></select></label>
+          <label class="chk" title="In a loop: +5% speed after every clean pass (no OK, miss or wrong), up to 100%"><input type="checkbox" id="opt-ramp" /> Speed up</label>
           <span class="transpose">Key <button id="tr-down">−</button><b id="tr-val">0</b><button id="tr-up">+</button>
             <button id="tr-rec" class="link" hidden></button></span>
           <span class="spacer"></span>
@@ -124,6 +126,21 @@ F*2                     *n  = n bars
       <button id="btn-start" class="primary big-btn">Start</button>
       <div class="bar"><div id="load-bar"></div></div>
       <p class="dim small">Use the keyboard cable (not Bluetooth) and wired headphones for the lowest lag. Chrome or Edge recommended.</p>
+    </div>
+  </div>
+
+  <div id="calib" class="overlay start" hidden>
+    <div class="calib-box">
+      <h2>Lag calibration</h2>
+      <p id="calib-msg">You'll hear 16 clicks. Listen to the first 4, then tap <b>Space</b> (or any key, a MIDI key, or this box) on each of the next 12.</p>
+      <div id="calib-dots"></div>
+      <div class="transpose calib-val">Offset <button id="calib-minus" title="5 ms less">−</button><b id="calib-ms">0 ms</b><button id="calib-plus" title="5 ms more">+</button></div>
+      <p class="dim small">Sounds start this much early so you hear them as the block hits the line. Re-run it when you change headphones, speakers or keyboard.</p>
+      <div class="calib-row">
+        <button id="calib-close">Close</button>
+        <button id="calib-run" class="primary">Start</button>
+        <button id="calib-save" class="primary" hidden>Save</button>
+      </div>
     </div>
   </div>
 

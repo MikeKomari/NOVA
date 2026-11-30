@@ -1,5 +1,6 @@
 import { Piano } from "./audio.js";
-import { Game, chartFromSong, chartFromMidi } from "./game.js";
+import { Game, chartFromSong, chartFromMidi, sectionRanges } from "./game.js";
+import { CALIB, scheduleClicks, estimateOffset } from "./calibrate.js";
 import { NOTE_CODES, LANE_CODES, MAPPED_SPAN, pianoGeometry, drawPiano } from "./keys.js";
 import { parseSong, transposeSong, identifyChord, Chord, pcName, midiName } from "./theory.js";
 import { BUILTIN } from "./songs.js";
@@ -28,7 +29,9 @@ $("#btn-start").addEventListener("click", async () => {
   await piano.load((f) => ($("#load-bar").style.width = `${Math.round(f * 100)}%`));
   $("#start").hidden = true;
   $("#start").style.display = "none";
-  $("#latency").textContent = piano.failed ? "Sound: basic synth (samples blocked)" : `Audio lag ≈ ${piano.latencyMs()} ms`;
+  if (piano.failed) $("#midi-status").textContent += " · Sound: basic synth (samples blocked)";
+  // Until the player calibrates, start from what the browser reports for the audio output.
+  if (store.get("lagMs", null) === null) setLag(Math.min(CALIB.rangeMs[1], piano.latencyMs()), false);
   setupMidiInput();
 });
 
@@ -97,10 +100,12 @@ function selectSong(id) {
   renderSongList();
 }
 
-function applySong() {
+function applySong(keepLoop = false) {
   if (!current) return;
+  const loopIdx = keepLoop ? $("#opt-loop").value : "";
   const song = transposeSong(current.song, transpose);
   songGame.load(chartFromSong(song));
+  renderLoopOptions(loopIdx);
   $("#tr-val").textContent = transpose > 0 ? `+${transpose}` : transpose;
   const rec = current.song.recording;
   $("#tr-rec").hidden = !rec || rec === transpose;
@@ -109,6 +114,29 @@ function applySong() {
   updatePlayButton();
   updateSongHelp();
 }
+
+// ------------------------------------------------------------------ section loop
+function renderLoopOptions(keep) {
+  const sel = $("#opt-loop");
+  const ranges = sectionRanges(songGame.chart);
+  sel.innerHTML = "";
+  const add = (label, value) => { const o = document.createElement("option"); o.value = value; o.textContent = label; sel.append(o); };
+  add("Whole song", "");
+  ranges.forEach((r, i) => add(`${r.name} (bar ${r.bar})`, String(i)));
+  sel.disabled = !ranges.length;
+  sel.value = keep !== "" && ranges[Number(keep)] ? keep : "";
+  applyLoop();
+}
+function applyLoop() {
+  const v = $("#opt-loop").value;
+  const r = v === "" ? null : sectionRanges(songGame.chart)[Number(v)];
+  songGame.setLoop(r ? { name: r.name, start: r.start, end: r.end } : null);
+  $("#results").hidden = true;
+  updatePlayButton();
+}
+$("#opt-loop").addEventListener("change", (e) => { applyLoop(); e.target.blur(); });
+$("#opt-ramp").addEventListener("change", (e) => { songGame.autoSpeed = e.target.checked; e.target.blur(); });
+songGame.maxSpeed = 1;
 
 function updateSongHelp() {
   const m = songGame.mode;
@@ -133,7 +161,7 @@ document.querySelectorAll("#mode-seg button").forEach((b) =>
   }));
 
 function fillSpeed(sel, game) {
-  for (const p of [50, 60, 70, 80, 90, 100, 110, 125]) {
+  for (let p = 50; p <= 125; p += 5) {
     const o = document.createElement("option");
     o.value = p / 100; o.textContent = `${p}%`;
     if (p === 100) o.selected = true;
@@ -142,6 +170,7 @@ function fillSpeed(sel, game) {
   sel.addEventListener("change", () => { game.speed = Number(sel.value); sel.blur(); });
 }
 fillSpeed($("#opt-speed"), songGame);
+songGame.onSpeedChange = (sp) => { $("#opt-speed").value = String(sp); };
 fillSpeed($("#midi-speed"), midiGame);
 
 const bindCheck = (sel, game, key) => {
@@ -156,9 +185,9 @@ bindCheck("#midi-wait", midiGame, "wait");
 bindCheck("#midi-demo", midiGame, "demo");
 midiGame.metronome = false;
 
-$("#tr-down").addEventListener("click", () => { transpose = Math.max(-11, transpose - 1); applySong(); });
-$("#tr-up").addEventListener("click", () => { transpose = Math.min(11, transpose + 1); applySong(); });
-$("#tr-rec").addEventListener("click", () => { transpose = current.song.recording; applySong(); });
+$("#tr-down").addEventListener("click", () => { transpose = Math.max(-11, transpose - 1); applySong(true); });
+$("#tr-up").addEventListener("click", () => { transpose = Math.min(11, transpose + 1); applySong(true); });
+$("#tr-rec").addEventListener("click", () => { transpose = current.song.recording; applySong(true); });
 
 function playToggle(game) {
   piano.resume();
@@ -193,7 +222,7 @@ midiGame.onFinish = (s) => { updatePlayButton(); showResults($("#midi-results"),
 function showResults(el, s, demo, isBest) {
   el.innerHTML = demo
     ? `<div><div class="score">Done</div><p class="dim">That was the demo. Turn Demo off to play it yourself.</p><p class="dim">Enter to play again</p></div>`
-    : `<div><div class="score">${s.accuracy}%</div><p>${isBest ? "New best! · " : ""}perfect ${s.perfect} · good ${s.good + s.ok} · miss ${s.miss}${s.wrong ? ` · wrong ${s.wrong}` : ""} · best combo ${s.best}</p><p class="dim">Enter to play again · try a lower speed or turn on "Wait for me" if it was too fast</p></div>`;
+    : `<div><div class="score">${s.accuracy}%</div><p>${isBest ? "New best! · " : ""}perfect ${s.perfect} · good ${s.good} · ok ${s.ok} · miss ${s.miss}${s.wrong ? ` · wrong ${s.wrong}` : ""} · best combo ${s.best}</p><p class="dim">Enter to play again · try a lower speed or turn on "Wait for me" if it was too fast</p></div>`;
   el.hidden = false;
 }
 
@@ -323,6 +352,7 @@ function releaseAll() {
 function activeGame() { return view === "song" ? songGame : view === "midi" ? midiGame : null; }
 
 window.addEventListener("keydown", (e) => {
+  if (calib.open) { calibKey(e); return; }
   if (e.target.closest?.("textarea, input[type=text]")) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const code = e.code;
@@ -389,10 +419,96 @@ async function setupMidiInput() {
 function onMidi(msg) {
   const [st, d1, d2] = msg.data;
   const type = st & 0xf0;
+  if (calib.open) { if (type === 0x90 && d2 > 0) calibTap(msg.timeStamp); return; }
   if (type === 0x90 && d2 > 0) noteDown(d1, d2, msg.timeStamp);
   else if (type === 0x80 || (type === 0x90 && d2 === 0)) noteUp(d1, msg.timeStamp);
   else if (type === 0xb0 && d1 === 64) piano.setSustain(d2 >= 64);
 }
+
+// ------------------------------------------------------------------ lag calibration
+const calib = { open: false, running: false, clicks: [], taps: [], timer: 0, pending: 0 };
+function setLag(ms, save = true) {
+  songGame.lagMs = midiGame.lagMs = ms;
+  songGame.reset(); midiGame.reset();
+  if (save) store.set("lagMs", ms);
+  $("#btn-lag").textContent = `Lag: ${ms} ms${save || store.get("lagMs", null) !== null ? "" : " (estimate)"}`;
+  updatePlayButton();
+}
+function showCalibMs() { $("#calib-ms").textContent = `${calib.pending} ms`; }
+function renderDots(active = -1) {
+  const box = $("#calib-dots");
+  box.innerHTML = "";
+  for (let i = 0; i < CALIB.clicks; i++) {
+    const d = document.createElement("span");
+    if (i < CALIB.listen) d.className = "listen";
+    if (i === active) d.classList.add("now");
+    box.append(d);
+  }
+}
+function openCalib() {
+  if (songGame.running) songGame.toggle();
+  if (midiGame.running) midiGame.toggle();
+  releaseAll();
+  calib.open = true;
+  calib.pending = songGame.lagMs;
+  showCalibMs(); renderDots();
+  $("#calib-msg").innerHTML = "You'll hear 16 clicks. Listen to the first 4, then tap <b>Space</b> (or any key, a MIDI key, or this box) on each of the next 12.";
+  $("#calib-run").textContent = "Start"; $("#calib-run").hidden = false; $("#calib-save").hidden = false;
+  $("#calib").hidden = false;
+}
+function closeCalib() {
+  calib.open = calib.running = false;
+  clearInterval(calib.timer);
+  $("#calib").hidden = true;
+}
+function runCalib() {
+  piano.resume();
+  calib.running = true;
+  calib.taps = [];
+  calib.clicks = scheduleClicks(piano);
+  $("#calib-run").hidden = true;
+  $("#calib-msg").textContent = "Listen to the first 4 clicks, then tap on every click.";
+  clearInterval(calib.timer);
+  calib.timer = setInterval(() => {
+    const t = performance.now();
+    const i = calib.clicks.findIndex((c) => Math.abs(t - c) < CALIB.intervalMs / 2);
+    renderDots(i);
+    calib.taps.forEach((tap) => {
+      const j = calib.clicks.findIndex((c) => Math.abs(tap - c) < CALIB.intervalMs / 2);
+      $("#calib-dots").children[j]?.classList.add("tap");
+    });
+    if (t > calib.clicks[calib.clicks.length - 1] + CALIB.intervalMs) finishCalib();
+  }, 50);
+}
+function finishCalib() {
+  clearInterval(calib.timer);
+  calib.running = false;
+  const r = estimateOffset(calib.clicks.slice(CALIB.listen), calib.taps);
+  if (r.offset !== undefined && r.ok) calib.pending = r.offset;
+  showCalibMs();
+  $("#calib-msg").textContent = r.ok
+    ? `Measured ${r.offset} ms (±${r.spread} ms over ${r.n} taps). Save to use it, or nudge it with − / +.`
+    : r.reason;
+  $("#calib-run").textContent = "Try again"; $("#calib-run").hidden = false;
+}
+function calibTap(ts) {
+  if (calib.running) calib.taps.push(ts);
+}
+function calibKey(e) {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  e.preventDefault();
+  if (e.repeat) return;
+  if (e.code === "Escape") closeCalib();
+  else if (calib.running) calibTap(e.timeStamp);
+  else if (e.code === "Enter" || e.code === "Space") runCalib();
+}
+$("#btn-lag").addEventListener("click", openCalib);
+$("#calib-run").addEventListener("click", runCalib);
+$("#calib-close").addEventListener("click", closeCalib);
+$("#calib-save").addEventListener("click", () => { setLag(calib.pending); closeCalib(); });
+$("#calib-minus").addEventListener("click", () => { calib.pending = Math.max(CALIB.rangeMs[0], calib.pending - 5); showCalibMs(); });
+$("#calib-plus").addEventListener("click", () => { calib.pending = Math.min(CALIB.rangeMs[1], calib.pending + 5); showCalibMs(); });
+$("#calib").addEventListener("pointerdown", (e) => { if (calib.running && !e.target.closest("button")) calibTap(e.timeStamp); });
 
 // ------------------------------------------------------------------ editor
 let editing = null; // id of the user song being edited (null = new)
@@ -472,6 +588,7 @@ function frame(now) {
 }
 
 // init
+setLag(store.get("lagMs", 0), false);
 loadSongs();
 const savedMode = store.get("mode", "easy");
 songGame.mode = savedMode;
@@ -483,4 +600,4 @@ renderSongList();
 requestAnimationFrame(frame);
 
 // test hook
-window.__chordhero = { songGame, midiGame, piano, input, parseSong, selectSong, setView };
+window.__chordhero = { songGame, midiGame, piano, input, parseSong, selectSong, setView, calib };

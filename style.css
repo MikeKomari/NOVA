@@ -91,3 +91,15 @@ footer { padding: 4px 18px 8px; }
   #view-song aside, #view-editor aside { width: 160px; }
   .big { font-size: 56px; }
 }
+
+button.link-dim { background: none; border: none; color: var(--dim); padding: 0; font-size: 12px; text-decoration: underline dotted; }
+.calib-box { background: var(--panel); border: 1px solid #2c2f3c; border-radius: 12px; padding: 22px 26px; max-width: 460px; margin: 16px; }
+.calib-box h2 { margin: 0 0 8px; }
+#calib-dots { display: flex; justify-content: center; gap: 6px; margin: 16px 0; flex-wrap: wrap; }
+#calib-dots span { width: 14px; height: 14px; border-radius: 50%; background: var(--panel2); }
+#calib-dots span.listen { border: 1px solid var(--dim); background: none; }
+#calib-dots span.now { background: var(--accent); }
+#calib-dots span.tap { background: var(--good); }
+.calib-val { justify-content: center; margin: 8px 0; }
+.calib-val b { min-width: 64px; }
+.calib-row { display: flex; justify-content: center; gap: 8px; margin-top: 12px; }
