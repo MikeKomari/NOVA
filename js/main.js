@@ -1,6 +1,7 @@
 import { Piano } from "./audio.js";
 import { Game, chartFromSong, chartFromMidi, sectionRanges } from "./game.js";
 import { CALIB, scheduleClicks, estimateOffset } from "./calibrate.js";
+import { createDrill } from "./drillview.js";
 import { NOTE_CODES, LANE_CODES, MAPPED_SPAN, pianoGeometry, drawPiano } from "./keys.js";
 import { parseSong, transposeSong, identifyChord, Chord, pcName, midiName } from "./theory.js";
 import { BUILTIN } from "./songs.js";
@@ -48,6 +49,7 @@ function setView(v) {
   if (midiGame.running) midiGame.toggle();
   releaseAll();
   if (v === "editor") renderEditorList();
+  if (v === "drill") drill.show();
 }
 
 // ------------------------------------------------------------------ songs
@@ -342,6 +344,7 @@ function noteUp(n, ts = performance.now()) {
 function notesChanged(ts = performance.now()) {
   if (view === "song") songGame.notesChanged(ts);
   if (view === "midi") midiGame.notesChanged(ts);
+  if (view === "drill") drill.notesChanged();
 }
 function releaseAll() {
   for (const code of [...pressed.keys()]) keyUp(code);
@@ -358,6 +361,7 @@ window.addEventListener("keydown", (e) => {
   const code = e.code;
   const game = activeGame();
   if (e.repeat) { if (["Space", "Enter", "Tab"].includes(code)) e.preventDefault(); return; }
+  if (view === "drill" && drill.key(code)) { e.preventDefault(); return; }
 
   // Sound first: this is the latency-critical path.
   if (game && game.mode !== "piano" && view === "song") {
@@ -583,9 +587,12 @@ function frame(now) {
   if (view === "song") { songGame.update(now); songGame.draw(); }
   else if (view === "midi") { midiGame.update(now); midiGame.draw(); }
   else if (view === "free") drawFree();
+  else if (view === "drill") drill.draw();
   updatePlayButton();
   requestAnimationFrame(frame);
 }
+
+const drill = createDrill({ piano, input, store, noteDown, noteUp });
 
 // init
 setLag(store.get("lagMs", 0), false);
@@ -600,4 +607,4 @@ renderSongList();
 requestAnimationFrame(frame);
 
 // test hook
-window.__chordhero = { songGame, midiGame, piano, input, parseSong, selectSong, setView, calib };
+window.__chordhero = { songGame, midiGame, piano, input, parseSong, selectSong, setView, calib, drill };

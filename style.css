@@ -103,3 +103,29 @@ button.link-dim { background: none; border: none; color: var(--dim); padding: 0;
 .calib-val { justify-content: center; margin: 8px 0; }
 .calib-val b { min-width: 64px; }
 .calib-row { display: flex; justify-content: center; gap: 8px; margin-top: 12px; }
+
+#view-drill { min-width: 0; flex-direction: column; padding: 10px 14px; gap: 10px; overflow-y: auto; }
+.lesson { background: var(--panel); border-left: 3px solid var(--hint); border-radius: 8px; padding: 10px 14px; }
+.lesson p { margin: 6px 0 0; }
+.drill-main { display: flex; gap: 12px; flex-wrap: wrap; }
+.drill-card { background: var(--panel); border-radius: 10px; padding: 14px 18px; flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.drill-ask { align-items: center; text-align: center; }
+#drill-choices, #drill-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 6px; }
+#drill-choices:empty { display: none; }
+.choice { min-width: 120px; padding: 10px 14px; font-weight: 600; }
+.choice.right { background: var(--good); color: #0b0d12; border-color: var(--good); }
+.choice.wrong { background: var(--bad); color: #0b0d12; border-color: var(--bad); }
+.choice:disabled { cursor: default; }
+.k { font-size: 11px; color: var(--dim); border: 1px solid #3a3e50; border-radius: 4px; padding: 0 4px; margin: 0 2px; }
+button.primary .k, .choice.right .k, .choice.wrong .k { color: inherit; border-color: currentColor; }
+.ex-title { font-size: 22px; font-weight: 800; }
+.good { color: var(--good); font-weight: 700; }
+.warn { color: var(--hint); font-weight: 600; }
+#drill-canvas { flex: 0 0 auto; height: 190px; min-height: 160px; }
+
+@media (max-width: 700px) {
+  header { flex-wrap: wrap; gap: 6px 16px; padding: 8px 12px; }
+  nav { order: 3; width: 100%; overflow-x: auto; }
+  nav button { white-space: nowrap; }
+  .status { flex-wrap: wrap; gap: 4px 10px; }
+}

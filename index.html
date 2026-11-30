@@ -13,6 +13,7 @@
     <div class="brand">NO<span>VA</span></div>
     <nav>
       <button data-view="song" class="active">Songs</button>
+      <button data-view="drill">Learn</button>
       <button data-view="free">Free Play</button>
       <button data-view="midi">MIDI File</button>
       <button data-view="editor">My Songs</button>
@@ -49,6 +50,34 @@
         </div>
         <div class="help" id="song-help"></div>
       </div>
+    </section>
+
+    <!-- LEARN: chord drill and ear training -->
+    <section id="view-drill" class="view">
+      <div class="toolbar">
+        <div class="seg" id="drill-mode">
+          <button data-mode="play" class="active" title="See a chord name, play it">Play the chord</button>
+          <button data-mode="ear" title="Hear a chord, say what kind it is">Name the sound</button>
+        </div>
+        <label>Level <select id="drill-level"></select></label>
+        <button id="drill-lesson-btn">Lesson</button>
+        <span class="spacer"></span>
+        <span id="drill-progress" class="dim"></span>
+        <button id="drill-restart">New round</button>
+      </div>
+      <div id="drill-lesson" class="lesson" hidden></div>
+      <div class="drill-main">
+        <div class="drill-card drill-ask">
+          <div id="drill-prompt-small" class="dim"></div>
+          <div id="drill-prompt" class="big"></div>
+          <div id="drill-sub" class="dim"></div>
+          <div id="drill-choices"></div>
+          <div id="drill-actions"></div>
+        </div>
+        <div id="drill-feedback" class="drill-card"></div>
+      </div>
+      <canvas id="drill-canvas"></canvas>
+      <div class="help">Keys are laid out like a real piano: note names on the keys, your computer key above them. Orange = the chord's keys, numbers = right-hand fingers (1 thumb … 5 little finger). Z / X move the octave · Enter next · Space sustain · click keys with the mouse too</div>
     </section>
 
     <!-- FREE PLAY -->

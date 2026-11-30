@@ -37,12 +37,23 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | `js/main.js` | Wiring: views, keyboard and MIDI input, editor, saving |
 | `js/engine.js` | Game engine (no drawing): song clock, wait mode, sound scheduling, grading, section loops |
 | `js/game.js` | Drawing the falling blocks, keyboard and score on top of the engine |
+| `js/drill.js` | Learn tab logic: levels, lessons, correct note spelling, real-piano shapes and fingering, question rounds |
+| `js/drillview.js` | Learn tab screen: chord drill and ear training |
 | `js/calibrate.js` | Lag calibration: click times and the lag estimate from your taps |
 | `js/audio.js` | Piano sound (Salamander samples, preloaded for low lag) |
 | `js/theory.js` | Chord parsing and matching, song text format |
 | `js/songs.js` | Built-in songs (chords only) |
 | `js/midifile.js` | MIDI file reader |
 | `js/keys.js` | Keyboard mapping and on-screen piano |
+
+## Learn (chord drill and ear training)
+
+For learning the theory on a computer keyboard, the same way it works on a real piano.
+
+- **Play the chord:** see a chord name, play it (any order or octave counts). Play the wrong one and it tells you which chord you're playing. "Show me how" lights up the keys with right-hand finger numbers (1 thumb … 5 little finger).
+- **Name the sound:** hear a chord, pick its type (major, minor, …). Hear it again, note by note, or compare it with your answer.
+- **7 chord levels and 5 ear levels**, each with a short plain-English lesson. Rounds of 10; misses come back a few questions later; 80% passes a level.
+- **Real-piano accuracy:** keys use real proportions and black-key positions, white keys show note names and middle C, chords are shown in root position near middle C (the way teachers show them), and notes are spelled correctly for each chord (Eb minor = Eb Gb Bb, C# major = C# E# G#).
 
 ## Practice tools
 
