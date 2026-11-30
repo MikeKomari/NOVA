@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NOVA: Notes On Vertical Arrival</title>
+  <meta name="description" content="Falling-chords practice for piano and computer keyboard. Play along to songs with one key, chord lanes, or real chords." />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:," />
+</head>
+<body>
+  <header>
+    <div class="brand">NO<span>VA</span></div>
+    <nav>
+      <button data-view="song" class="active">Songs</button>
+      <button data-view="free">Free Play</button>
+      <button data-view="midi">MIDI File</button>
+      <button data-view="editor">My Songs</button>
+    </nav>
+    <div class="status"><span id="midi-status">MIDI: none</span><span id="latency"></span><span id="octave"></span></div>
+  </header>
+
+  <main>
+    <!-- SONGS -->
+    <section id="view-song" class="view active">
+      <aside id="song-list"></aside>
+      <div class="stage">
+        <div class="toolbar">
+          <div class="seg" id="mode-seg">
+            <button data-mode="easy" class="active" title="One key plays the right chord. Learn the timing.">Easy · 1 key</button>
+            <button data-mode="lanes" title="Each chord has its own key.">Lanes</button>
+            <button data-mode="piano" title="Build each chord with your fingers.">Real chords</button>
+          </div>
+          <label class="chk"><input type="checkbox" id="opt-wait" checked /> Wait for me</label>
+          <label class="chk"><input type="checkbox" id="opt-demo" /> Demo</label>
+          <label class="chk"><input type="checkbox" id="opt-metro" checked /> Metronome</label>
+          <label>Speed <select id="opt-speed"></select></label>
+          <span class="transpose">Key <button id="tr-down">−</button><b id="tr-val">0</b><button id="tr-up">+</button>
+            <button id="tr-rec" class="link" hidden></button></span>
+          <span class="spacer"></span>
+          <button id="btn-restart" title="Backspace">Restart</button>
+          <button id="btn-play" class="primary" title="Enter">Play</button>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="game"></canvas>
+          <div id="results" class="overlay" hidden></div>
+        </div>
+        <div class="help" id="song-help"></div>
+      </div>
+    </section>
+
+    <!-- FREE PLAY -->
+    <section id="view-free" class="view">
+      <div class="free-top">
+        <div>
+          <div class="dim">You are playing</div>
+          <div id="free-chord" class="big">–</div>
+          <div id="free-notes" class="dim"></div>
+        </div>
+        <div class="free-key">
+          <div class="dim">Chord buttons in <b id="free-key-name">C major</b></div>
+          <div class="transpose"><button id="key-down">−</button><button id="key-up">+</button> <span class="dim">(C / V keys)</span></div>
+        </div>
+      </div>
+      <div id="chord-buttons"></div>
+      <canvas id="free-canvas"></canvas>
+      <div class="help">A–' white keys · W E T Y U O P black keys · 1–7 one-key chords · Z / X octave · Space sustain · click keys with the mouse too</div>
+    </section>
+
+    <!-- MIDI -->
+    <section id="view-midi" class="view">
+      <div class="toolbar">
+        <label class="file">Open MIDI file (.mid)<input type="file" id="midi-file" accept=".mid,.midi,audio/midi" /></label>
+        <span id="midi-name" class="dim">Any song's MIDI file works. Search "&lt;song name&gt; midi piano".</span>
+        <label class="chk"><input type="checkbox" id="midi-wait" checked /> Wait for me</label>
+        <label class="chk"><input type="checkbox" id="midi-demo" /> Demo</label>
+        <label>Speed <select id="midi-speed"></select></label>
+        <span class="spacer"></span>
+        <button id="midi-restart">Restart</button>
+        <button id="midi-play" class="primary">Play</button>
+      </div>
+      <div id="midi-tracks"></div>
+      <div class="canvas-wrap"><canvas id="midi-canvas"></canvas><div id="midi-results" class="overlay" hidden></div></div>
+      <div class="help">Tick the track(s) you want to play; the others play along for you. Notes outside your lettered keys play automatically. Move them with Z / X. With a MIDI keyboard you play every note.</div>
+    </section>
+
+    <!-- EDITOR -->
+    <section id="view-editor" class="view">
+      <aside>
+        <button id="ed-new" class="primary">+ New song</button>
+        <div id="ed-list"></div>
+      </aside>
+      <div class="editor">
+        <textarea id="ed-text" spellcheck="false"></textarea>
+        <div class="editor-bar">
+          <span id="ed-status" class="dim"></span>
+          <span class="spacer"></span>
+          <button id="ed-delete">Delete</button>
+          <button id="ed-play">Save &amp; play</button>
+          <button id="ed-save" class="primary">Save</button>
+        </div>
+        <details open>
+          <summary>How to write a song</summary>
+<pre>title: My song          artist: Someone
+bpm: 80                 beats: 4      (beats per bar)
+recording: 2            (optional: semitones to match the record)
+[Verse]                 section name
+C G Am F                each chord = 1 bar
+C:2 G:2                 :n  = n beats
+F*2                     *n  = n bars
+-                       one bar of silence
+# a line starting with # is a note to yourself</pre>
+          <p class="dim">Copy the chords from a chord site (Chordify, Ultimate Guitar) and set the bar lengths by listening. Lyrics aren't needed. Songs are saved in this browser.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <div id="start" class="overlay start">
+    <div>
+      <h1>NO<span>VA</span></h1>
+      <p class="tagline">Notes On Vertical Arrival</p>
+      <p>Play songs with falling chords, from one key to real piano chords.</p>
+      <button id="btn-start" class="primary big-btn">Start</button>
+      <div class="bar"><div id="load-bar"></div></div>
+      <p class="dim small">Use the keyboard cable (not Bluetooth) and wired headphones for the lowest lag. Chrome or Edge recommended.</p>
+    </div>
+  </div>
+
+  <footer class="dim small">Piano: Salamander Grand Piano by Alexander Holm (CC-BY 3.0). Song chords are from community chord sheets; edit them to match your recording.</footer>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
