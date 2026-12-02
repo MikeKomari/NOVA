@@ -2,10 +2,12 @@ import { Piano } from "./audio.js";
 import { Game, chartFromSong, chartFromMidi, sectionRanges } from "./game.js";
 import { CALIB, scheduleClicks, estimateOffset } from "./calibrate.js";
 import { createDrill } from "./drillview.js";
+import { createSing } from "./singview.js";
 import { NOTE_CODES, LANE_CODES, MAPPED_SPAN, pianoGeometry, drawPiano } from "./keys.js";
 import { parseSong, transposeSong, identifyChord, Chord, pcName, midiName } from "./theory.js";
 import { BUILTIN } from "./songs.js";
 import { parseMidi } from "./midifile.js";
+import { mergeLyrics } from "./lyrics.js";
 
 const $ = (s) => document.querySelector(s);
 const store = {
@@ -42,6 +44,7 @@ document.addEventListener("click", (e) => { const b = e.target.closest?.("button
 // ------------------------------------------------------------------ views
 document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
 function setView(v) {
+  if (view === "sing" && v !== "sing") sing.hide();
   view = v;
   document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("active", b.dataset.view === v));
   document.querySelectorAll(".view").forEach((s) => s.classList.toggle("active", s.id === `view-${v}`));
@@ -50,6 +53,7 @@ function setView(v) {
   releaseAll();
   if (v === "editor") renderEditorList();
   if (v === "drill") drill.show();
+  if (v === "sing") sing.show();
 }
 
 // ------------------------------------------------------------------ songs
@@ -362,6 +366,7 @@ window.addEventListener("keydown", (e) => {
   const game = activeGame();
   if (e.repeat) { if (["Space", "Enter", "Tab"].includes(code)) e.preventDefault(); return; }
   if (view === "drill" && drill.key(code)) { e.preventDefault(); return; }
+  if (view === "sing") { if (sing.key(code)) e.preventDefault(); return; } // no piano keys while singing
 
   // Sound first: this is the latency-critical path.
   if (game && game.mode !== "piano" && view === "song") {
@@ -569,17 +574,30 @@ function saveSong() {
   if (editing && user.some((s) => s.id === editing)) user.find((s) => s.id === editing).text = text;
   else { editing = `u${Date.now().toString(36)}`; user.push({ id: editing, text }); }
   store.set("songs", user);
-  loadSongs(); renderSongList(); renderEditorList();
+  loadSongs(); renderSongList(); renderEditorList(); sing.songsChanged();
   $("#ed-status").textContent = "Saved"; $("#ed-status").className = "ok";
   return editing;
 }
 $("#ed-save").addEventListener("click", saveSong);
+$("#ed-lyrics-add").addEventListener("click", () => {
+  const msg = $("#ed-lyrics-msg");
+  const lyrics = $("#ed-lyrics").value;
+  if (!lyrics.trim()) { msg.textContent = "Paste some lyrics first."; return; }
+  if (!validate()) { msg.textContent = "Fix the song text above first."; return; }
+  const r = mergeLyrics($("#ed-text").value, lyrics);
+  $("#ed-text").value = r.text;
+  validate();
+  const notes = [];
+  if (r.joined) notes.push(`${r.joined} lyric lines were doubled up because the song has fewer sung chord lines`);
+  if (r.empty) notes.push(`${r.empty} chord lines have no words`);
+  msg.textContent = `Added ${r.lyricLines} lyric lines over ${r.sungLines} chord lines.${notes.length ? " " + notes.join("; ") + "." : ""} Save, then check it in Sing and move lines by ear.`;
+});
 $("#ed-play").addEventListener("click", () => { const id = saveSong(); if (id) { setView("song"); selectSong(id); } });
 $("#ed-delete").addEventListener("click", () => {
   if (!editing || !confirm("Delete this song?")) return;
   store.set("songs", store.get("songs", []).filter((s) => s.id !== editing));
   editing = null; $("#ed-text").value = ""; validate();
-  loadSongs(); renderSongList(); renderEditorList();
+  loadSongs(); renderSongList(); renderEditorList(); sing.songsChanged();
 });
 
 // ------------------------------------------------------------------ loop
@@ -588,11 +606,13 @@ function frame(now) {
   else if (view === "midi") { midiGame.update(now); midiGame.draw(); }
   else if (view === "free") drawFree();
   else if (view === "drill") drill.draw();
+  else if (view === "sing") sing.frame();
   updatePlayButton();
   requestAnimationFrame(frame);
 }
 
 const drill = createDrill({ piano, input, store, noteDown, noteUp });
+const sing = createSing({ piano, store, getSongs: () => songs, getLagMs: () => songGame.lagMs });
 
 // init
 setLag(store.get("lagMs", 0), false);
@@ -607,4 +627,4 @@ renderSongList();
 requestAnimationFrame(frame);
 
 // test hook
-window.__chordhero = { songGame, midiGame, piano, input, parseSong, selectSong, setView, calib, drill };
+window.__chordhero = { songGame, midiGame, piano, input, parseSong, selectSong, setView, calib, drill, sing };

@@ -117,27 +117,43 @@ export class Piano {
   }
 
   /** Fire-and-forget note for auto-play (demo, accompaniment). Doesn't touch what the player is holding. */
-  playScheduled(note, velocity, when, dur) {
+  playScheduled(note, velocity, when, dur, dest = this.out) {
+    return this.renderNote(this.ctx, dest, note, velocity, when, dur);
+  }
+
+  /**
+   * One timed note into any audio context (also an OfflineAudioContext, for exporting a mix).
+   * Returns {stop(when), endsAt} so a player can cut it short.
+   */
+  renderNote(ctx, dest, note, velocity, when, dur) {
     const nearest = this._nearest(note);
-    const t = Math.max(when, this.ctx.currentTime);
-    const gain = this.ctx.createGain();
+    const t = Math.max(when, ctx.currentTime);
+    const gain = ctx.createGain();
     const vol = (0.15 + 0.85 * Math.pow(velocity / 127, 1.6)) * 0.85;
     let src;
     if (nearest !== null) {
-      src = this.ctx.createBufferSource();
+      src = ctx.createBufferSource();
       src.buffer = this.buffers.get(nearest);
       src.playbackRate.value = Math.pow(2, (note - nearest) / 12);
       gain.gain.setValueAtTime(vol, t);
     } else {
-      src = this.ctx.createOscillator();
+      src = ctx.createOscillator();
       src.type = "triangle";
       src.frequency.value = 440 * Math.pow(2, (note - 69) / 12);
       gain.gain.setValueAtTime(vol * 0.4, t);
     }
     gain.gain.setTargetAtTime(0, t + dur, 0.08);
-    src.connect(gain).connect(this.out);
+    src.connect(gain).connect(dest);
     src.start(t);
     src.stop(t + dur + 0.6);
+    return {
+      endsAt: t + dur + 0.6,
+      stop(at) {
+        gain.gain.cancelScheduledValues(at);
+        gain.gain.setTargetAtTime(0, at, 0.03);
+        try { src.stop(at + 0.15); } catch { /* already stopped */ }
+      },
+    };
   }
 
   _stop(note, t, fade) {

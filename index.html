@@ -13,6 +13,7 @@
     <div class="brand">NO<span>VA</span></div>
     <nav>
       <button data-view="song" class="active">Songs</button>
+      <button data-view="sing">Sing</button>
       <button data-view="drill">Learn</button>
       <button data-view="free">Free Play</button>
       <button data-view="midi">MIDI File</button>
@@ -50,6 +51,69 @@
         </div>
         <div class="help" id="song-help"></div>
       </div>
+    </section>
+
+    <!-- SING: karaoke and cover recording -->
+    <section id="view-sing" class="view">
+      <aside id="sing-list"></aside>
+      <div class="stage">
+        <div class="toolbar">
+          <span class="transpose" title="Move the song to fit your voice">Key <button id="sing-tr-down">−</button><b id="sing-tr-val">0</b><button id="sing-tr-up">+</button></span>
+          <label>Piano <select id="sing-style"></select></label>
+          <label class="chk"><input type="checkbox" id="sing-metro" /> Metronome</label>
+          <span class="spacer"></span>
+          <button id="sing-restart" title="Backspace">Restart</button>
+          <button id="sing-rec" class="rec" title="Plays from the top with a count-in and records your voice">● Record cover</button>
+          <button id="sing-play" class="primary" title="Enter">Play</button>
+        </div>
+        <div class="karaoke">
+          <div class="k-top"><span id="k-section"></span><span id="k-mode"></span><span id="k-title" class="dim"></span></div>
+          <div class="k-chords"><span id="k-chord"></span><span id="k-next-chord" class="dim"></span></div>
+          <div class="k-lines">
+            <div id="k-prev" class="k-line prev"></div>
+            <div id="k-cur" class="k-line cur"></div>
+            <div id="k-next" class="k-line next"></div>
+            <div id="k-empty" class="dim" hidden>No lyrics in this song yet. Add them in <b>My Songs</b>: a line starting with <code>&gt;</code> under a chord line. The chords above still play.</div>
+          </div>
+          <div id="k-count"></div>
+          <div id="k-progress" class="k-progress" title="Click to jump"><div id="k-bar"></div></div>
+        </div>
+        <div id="take-bar" class="take-bar" hidden>
+          <button id="take-play" class="primary">▶ Play take</button>
+          <button id="take-export">Save as WAV</button>
+          <button id="take-discard">Discard</button>
+          <span id="take-status" class="dim small"></span>
+        </div>
+        <div class="help">Enter play/pause · Backspace restart · click the bar to jump. Wear headphones: with speakers the mic picks up the piano.</div>
+      </div>
+      <aside class="mixer">
+        <h3>Mic</h3>
+        <button id="mic-on" class="primary">Turn on mic</button>
+        <select id="mic-device"><option value="">Default mic</option></select>
+        <div id="mic-msg" class="dim small"></div>
+        <div class="meter"><div id="mic-meter"></div></div>
+        <div class="pitch"><b id="pitch-read"></b> <span id="pitch-shift" class="dim small"></span></div>
+        <label class="chk"><input type="checkbox" id="mon-on" /> Hear myself (with effects)</label>
+        <p id="mon-warn" class="warn small" hidden>Headphones only, or it will howl. Wired is best; Bluetooth adds a noticeable echo.</p>
+
+        <h3>Volume</h3>
+        <label class="slider">Voice <input type="range" id="vol-voice" min="0" max="200" /><span id="vol-voice-val"></span></label>
+        <label class="slider">Piano <input type="range" id="vol-piano" min="0" max="150" /><span id="vol-piano-val"></span></label>
+
+        <h3>Effects</h3>
+        <label class="chk"><input type="checkbox" id="fx-reverb" /> Reverb</label>
+        <label class="slider">Amount <input type="range" id="fx-reverb-mix" min="0" max="100" /><span id="fx-reverb-mix-val"></span></label>
+        <label class="chk"><input type="checkbox" id="fx-tune" /> Autotune</label>
+        <label class="slider">Strength <input type="range" id="fx-tune-amt" min="0" max="100" /><span id="fx-tune-amt-val"></span></label>
+        <label class="slider" title="Left: glides gently to the note. Right: snaps instantly (the robotic sound).">Natural ↔ Robotic <input type="range" id="fx-tune-speed" min="0" max="100" /><span id="fx-tune-speed-val"></span></label>
+        <label class="slider">Snap to <select id="fx-snap"><option value="key">Song key</option><option value="chromatic">Any semitone</option></select></label>
+        <div id="tune-key" class="dim small"></div>
+
+        <h3>Recording timing</h3>
+        <div class="transpose">Vocal delay <button id="vd-minus" title="10 ms less">−</button><b id="vd-val"></b><button id="vd-plus" title="10 ms more">+</button></div>
+        <button id="vd-measure">Measure (clap test)</button>
+        <div id="vd-msg" class="dim small">How late your recorded voice arrives. Measure it once per mic and headphones, so covers line up with the piano.</div>
+      </aside>
     </section>
 
     <!-- LEARN: chord drill and ear training -->
@@ -130,6 +194,16 @@
           <button id="ed-play">Save &amp; play</button>
           <button id="ed-save" class="primary">Save</button>
         </div>
+        <details id="ed-lyrics-box">
+          <summary>Paste lyrics</summary>
+          <p class="dim small">Paste the plain lyrics, one sung line per line. Blank lines or [Verse] / [Chorus] headers between parts help put each part in the right section. Intro, interlude and outro sections stay instrumental. Existing lyrics in the song are replaced.</p>
+          <textarea id="ed-lyrics" spellcheck="false" placeholder="Paste lyrics here"></textarea>
+          <div class="editor-bar">
+            <span id="ed-lyrics-msg" class="dim small"></span>
+            <span class="spacer"></span>
+            <button id="ed-lyrics-add" class="primary">Add lyrics to the song</button>
+          </div>
+        </details>
         <details open>
           <summary>How to write a song</summary>
 <pre>title: My song          artist: Someone
@@ -140,8 +214,11 @@ C G Am F                each chord = 1 bar
 C:2 G:2                 :n  = n beats
 F*2                     *n  = n bars
 -                       one bar of silence
-# a line starting with # is a note to yourself</pre>
-          <p class="dim">Copy the chords from a chord site (Chordify, Ultimate Guitar) and set the bar lengths by listening. Lyrics aren't needed. Songs are saved in this browser.</p>
+# a line starting with # is a note to yourself
+&gt; Hello | dark_ness     lyrics for the Sing tab, under a chord line:
+                        one part per chord ("|"), or one part for the line;
+                        "_" splits a word into syllables (dark_ness)</pre>
+          <p class="dim">Copy the chords from a chord site (Chordify, Ultimate Guitar) and set the bar lengths by listening. Lyrics are optional (only the Sing tab uses them). Songs are saved in this browser.</p>
         </details>
       </div>
     </section>

@@ -1,4 +1,4 @@
-// Built-in songs: chords only (no lyrics or melodies).
+// Built-in songs: chords, plus lyrics for the traditional (public domain) ones. No melodies.
 // Chords for the pop songs come from community chord sheets; bar lengths are approximate.
 // Edit any of them in "My Songs" to match the recording you play along with.
 
@@ -24,10 +24,13 @@ beats: 4
 [A]
 C F:2 C:2 F:2 C:2 G:2 C:2
 C F:2 C:2 F:2 C:2 G:2 C:2
+> Twin_kle, twin_kle | lit_tle | star, | how I | won_der | what you | are
 [B]
 C:2 F:2 C:2 G:2 C:2 F:2 C:2 G:2
+> Up a_bove | the world | so | high, | like a | dia_mond | in the | sky
 [A]
-C F:2 C:2 F:2 C:2 G:2 C:2`,
+C F:2 C:2 F:2 C:2 G:2 C:2
+> Twin_kle, twin_kle | lit_tle | star, | how I | won_der | what you | are`,
   },
   {
     id: "amazing-grace",
@@ -37,9 +40,13 @@ bpm: 84
 beats: 3
 [Verse]
 G G C G
+> A_ma_zing | grace, how | sweet the | sound
 G G D D
+> that saved a | wretch like | me |
 G G C G
-G D G G`,
+> I once was | lost, but | now am | found,
+G D G G
+> was blind, but | now I | see | `,
   },
   {
     id: "yueliang",
@@ -146,5 +153,86 @@ D:2 F#:2 Bm
 G:2 Em:2 D
 A:2 G:2 F#m:2 Bm:2
 Em:2 A:2 D*2`,
+  },
+  {
+    id: "first-love",
+    text: `title: First Love
+artist: Hikaru Utada
+recording: 1
+bpm: 80
+beats: 4
+note: Rough draft from partial community chord sheets (played in G; the record is a semitone up). Fix the bars by ear in My Songs.
+[Intro]
+G:2 Em:2 G:2 C:2 Bm:2 Em:2 D
+[Verse]
+G:2 Bm:2 Em:2 D:2
+C:2 Bm:2 Em:2 D:2
+G:2 Bm:2 Em:2 D:2
+C:2 Bm:2 C:2 D:2
+[Chorus]
+G:2 F#m:2 Em:2 C:2
+G:2 D:2 C D
+G:2 F#m:2 Em:2 C:2
+C:2 D:2 G
+[Verse]
+G:2 Bm:2 Em:2 D:2
+C:2 Bm:2 Em:2 D:2
+G:2 Bm:2 Em:2 D:2
+C:2 Bm:2 C:2 D:2
+[Chorus]
+G:2 F#m:2 Em:2 C:2
+G:2 D:2 C D
+G:2 F#m:2 Em:2 C:2
+C:2 D:2 G
+[Chorus]
+G:2 F#m:2 Em:2 C:2
+G:2 D:2 C D
+G:2 F#m:2 Em:2 C:2
+C:2 D:2 G*2`,
+  },
+  {
+    id: "jodoh-pasti-bertemu",
+    text: `title: Jodoh Pasti Bertemu
+artist: Afgan
+bpm: 68
+beats: 4
+note: Chords from a community chord sheet; bar lengths approximate. Verse 2 moves to F and the last chorus goes up to Eb.
+[Intro]
+D*2
+[Verse 1]
+D:2 F#:2 Bm:2 A:2
+G:2 A:2 D
+G:2 A:2 F#:2 Bm:2
+E:2 C:2 G
+[Verse 1b]
+D:2 F#:2 Bm:2 A:2
+G:2 A:2 D
+G:2 F#:2 Bm:2 A:2
+E:2 G:2 A
+[Chorus]
+D:2 F#:2 Bm:2 A:2
+Em:2 G:2 A
+F#:2 Bm:2 A:2 E:2
+Em:2 A:2 D:2 Bm:2
+Em:2 A:2 D:2 Bb:1 C:1
+[Verse 2]
+F:2 A:2 Dm:2 C:2
+Bb:2 C:2 F
+Bb:2 A:2 Dm:2 C:2
+G:2 A:2 A
+[Chorus]
+D:2 F#:2 Bm:2 A:2
+Em:2 G:2 A
+F#:2 Bm:2 A:2 E:2
+Em:2 A:2 D:2 Bm:2
+Em:2 A:2 A
+[Interlude]
+G:2 Em:2 F:2 Bb:2
+[Final chorus (key up)]
+Eb:2 G:2 Cm:2 Bb:2
+Fm:2 Ab:2 Bb
+G:2 Cm:2 Bb:2 F:2
+Fm:2 Bb:2 Eb:2 Cm:2
+Fm:2 Bb:2 Eb*2`,
   },
 ];

@@ -111,20 +111,68 @@ export function identifyChord(held) {
   return null;
 }
 
+const CJK = /[぀-ヿ㐀-鿿가-힯豈-﫿]/;
+
+/**
+ * Lyrics for one chord line. `parts` split by "|" line up with the line's chords one to one;
+ * a single part spans the whole line. Inside a part every syllable gets an equal share of time:
+ * words split on spaces, "_" splits a word into syllables without a space (Twin_kle), and
+ * Chinese/Japanese/Korean text gets one slot per character.
+ * Returns syllables {t, beats, text, space} in beats (space = a space goes before it).
+ */
+function lyricSyllables(text, chordLine, li) {
+  const parts = text.split("|");
+  let spans;
+  if (parts.length === 1) {
+    const first = chordLine[0], last = chordLine[chordLine.length - 1];
+    spans = [{ t: first.t, beats: last.t + last.beats - first.t }];
+  } else if (parts.length === chordLine.length) {
+    spans = chordLine.map((e) => ({ t: e.t, beats: e.beats }));
+  } else {
+    throw new Error(`line ${li + 1}: lyrics have ${parts.length} parts but the chord line above has ${chordLine.length} chords (use one part, or one per chord)`);
+  }
+  const out = [];
+  parts.forEach((part, i) => {
+    const syl = [];
+    for (const word of part.trim().split(/\s+/).filter(Boolean)) {
+      const pieces = CJK.test(word) ? [...word].reduce((acc, ch) => {
+        // Keep punctuation and Latin runs attached to the character before them.
+        if (acc.length && !CJK.test(ch)) acc[acc.length - 1] += ch; else acc.push(ch);
+        return acc;
+      }, []) : word.split("_").filter(Boolean);
+      pieces.forEach((p, k) => syl.push({ text: p, space: k === 0 && !CJK.test(p) }));
+    }
+    const { t, beats } = spans[i];
+    syl.forEach((s, k) => out.push({ ...s, t: t + (k * beats) / syl.length, beats: beats / syl.length }));
+  });
+  if (out.length) out[0].space = false;
+  return out;
+}
+
 /**
  * Song text format:
  *   title: Name          (also: artist, bpm, beats, note, recording = semitones to match the record)
  *   [Verse]              section heading
  *   C Em:2 F*2 -         chords; ":n" = n beats, "*n" = n bars, "-" = rest bar
+ *   > Hello | darkness   lyrics for the chord line above (one part, or one part per chord)
  */
 export function parseSong(text) {
-  const song = { title: "Untitled", artist: "", bpm: 80, beats: 4, note: "", recording: 0, events: [], sections: [] };
+  const song = { title: "Untitled", artist: "", bpm: 80, beats: 4, note: "", recording: 0, events: [], sections: [], lyrics: [] };
   let section = "";
   let t = 0;
+  let chordLine = null; // events of the last chord line, for the lyrics under it
   const lines = text.split(/\r?\n/);
   lines.forEach((raw, li) => {
     const line = raw.trim();
     if (!line || line.startsWith("#")) return; // "#" lines are comments (C# inside a line is a chord)
+    if (line.startsWith(">")) {
+      if (!chordLine) throw new Error(`line ${li + 1}: lyrics must come under a chord line`);
+      const words = lyricSyllables(line.slice(1), chordLine, li);
+      const first = chordLine[0], last = chordLine[chordLine.length - 1];
+      if (words.length) song.lyrics.push({ t: first.t, beats: last.t + last.beats - first.t, section, words });
+      chordLine = null; // one lyric line per chord line
+      return;
+    }
     const meta = line.match(/^(title|artist|bpm|beats|note|recording)\s*:\s*(.*)$/i);
     if (meta) {
       const k = meta[1].toLowerCase(), v = meta[2].trim();
@@ -134,7 +182,8 @@ export function parseSong(text) {
       return;
     }
     const sec = line.match(/^\[(.+)\]$/);
-    if (sec) { section = sec[1].trim(); song.sections.push({ name: section, t }); return; }
+    if (sec) { section = sec[1].trim(); song.sections.push({ name: section, t }); chordLine = null; return; }
+    chordLine = [];
     for (const tok of line.replace(/\|/g, " ").split(/\s+/).filter(Boolean)) {
       let name = tok, beats = song.beats;
       let m;
@@ -145,7 +194,9 @@ export function parseSong(text) {
       if (!["-", "N.C.", "NC", "x"].includes(name)) {
         try { chord = parseChord(name); } catch (e) { throw new Error(`line ${li + 1}: ${e.message}`); }
       }
-      song.events.push({ t, beats, chord, section });
+      const ev = { t, beats, chord, section };
+      song.events.push(ev);
+      chordLine.push(ev);
       t += beats;
     }
   });
